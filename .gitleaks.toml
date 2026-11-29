@@ -1,0 +1,13 @@
+# Gitleaks configuration
+# https://github.com/gitleaks/gitleaks
+
+[allowlist]
+  description = "Known false positives and generated artifacts"
+  paths = [
+    '''target/''',
+    '''Cargo\.lock''',
+  ]
+  regexes = [
+    '''ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ''',
+  ]
+
