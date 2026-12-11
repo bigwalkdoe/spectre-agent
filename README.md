@@ -12,15 +12,15 @@ Spectre monitors, maintains, secures, and manages your Linux workstation through
 
 ## Features
 
-- **8 Intelligent Agents** — Real system integration with psutil, subprocess, and API calls
-- **30 CLI Commands** — Complete control from the terminal
-- **24 REST API Endpoints** — Programmatic access with API key authentication
-- **Enterprise TUI** — Interactive Textual dashboard with real-time metrics
-- **Custom Workflows** — Load and execute YAML/JSON workflows at runtime
-- **Scheduled Tasks** — Cron and interval-based automation
-- **Plugin System** — Extensible architecture with manifest-based plugins
-- **Data Import/Export** — JSON and CSV support
-- **Docker Support** — Containerized deployment with docker-compose
+- **8 Intelligent Agents**, Real system integration with psutil, subprocess, and API calls
+- **30 CLI Commands**, Complete control from the terminal
+- **24 REST API Endpoints**, Programmatic access with API key authentication
+- **Enterprise TUI**, Interactive Textual dashboard with real-time metrics
+- **Custom Workflows**, Load and execute YAML/JSON workflows at runtime
+- **Scheduled Tasks**, Cron and interval-based automation
+- **Plugin System**, Extensible architecture with manifest-based plugins
+- **Data Import/Export**, JSON and CSV support
+- **Docker Support**, Containerized deployment with docker-compose
 
 ## Quick Start
 
@@ -217,7 +217,7 @@ down", which points debugging at the agent instead of at the port.
 Set the port explicitly rather than relying on the default:
 
 ```bash
-# systemd (see actions/spectre-api.service — it requires both variables)
+# systemd (see actions/spectre-api.service, it requires both variables)
 install -m 600 /dev/null ~/.config/spectre/spectre.env
 printf 'SPECTRE_API_KEY=%s\n'      "$(openssl rand -hex 32)" >> ~/.config/spectre/spectre.env
 printf 'SPECTRE_API_HOST=127.0.0.1\nSPECTRE_API_PORT=8106\n'   >> ~/.config/spectre/spectre.env
@@ -233,7 +233,7 @@ to `http://127.0.0.1:8106`; the two must agree.
 
 ### Authentication
 
-**`SPECTRE_API_KEY` is required.** The API refuses to serve when it is unset —
+**`SPECTRE_API_KEY` is required.** The API refuses to serve when it is unset ,
 every endpoint, including `/api/health`, `/api/version`, `/api/system/status`
 and the dashboard, returns `503`. This is deliberate: the API can run workflows,
 write config and prune containers, so it must never fall back to open.
@@ -251,9 +251,9 @@ and fails fast if it is absent; the systemd user unit reads it from
 
 `POST /api/workflows/load` only accepts directories inside
 `~/.config/spectre/workflows`. Widen with `SPECTRE_WORKFLOW_ROOTS`
-(`:`-separated) — a request for any other directory is rejected with `400`.
+(`:`-separated), a request for any other directory is rejected with `400`.
 
-### `GET /api/security/summary` — monitoring contract
+### `GET /api/security/summary`, monitoring contract
 
 This endpoint has an external consumer, so its shape is a contract rather than
 an implementation detail. `spectre-suite` polls it and
@@ -273,9 +273,9 @@ updating that exporter.
 | Field | Type | Guarantee |
 |-------|------|-----------|
 | `unresolved_total` | int | Count of unresolved findings. May be `0`. |
-| `unresolved_by_severity` | object | Counts keyed by severity. **Keys are sparse** — absent means zero, so a consumer must not assume `critical`/`high`/`medium`/`low` are all present. |
+| `unresolved_by_severity` | object | Counts keyed by severity. **Keys are sparse**, absent means zero, so a consumer must not assume `critical`/`high`/`medium`/`low` are all present. |
 | `oldest_unresolved_timestamp` | string \| null | Aware UTC ISO-8601. `null` when nothing is unresolved. |
-| `last_scan_timestamp` | string \| null | Aware UTC ISO-8601, derived from the newest recorded security-agent run — **never** the moment of the request. |
+| `last_scan_timestamp` | string \| null | Aware UTC ISO-8601, derived from the newest recorded security-agent run, **never** the moment of the request. |
 | `has_ever_scanned` | bool | Distinguishes "scanned and found nothing" from "never scanned". |
 
 Two properties the consumer depends on and that must survive refactors:
