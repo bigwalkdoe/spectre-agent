@@ -1,28 +1,44 @@
-# Spectre Agent
+# spectre-agent
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Tests](https://img.shields.io/badge/tests-296%20passing-brightgreen.svg)](#testing)
 [![Code Style](https://img.shields.io/badge/code%20style-ruff-black.svg)](https://github.com/astral-sh/ruff)
 [![Type Checked](https://img.shields.io/badge/type%20checked-mypy-blue.svg)](https://mypy-lang.org/)
 
-**Autonomous AI Engineering Operating System for Fedora Linux**
+Autonomous AI engineering operating system for Fedora Linux. Spectre monitors, maintains, secures, and manages Linux workstations through intelligent agents, automated workflows, and a CLI/API/daemon architecture.
 
-Spectre monitors, maintains, secures, and manages your Linux workstation through intelligent agents, automated workflows, and a powerful CLI/API/daemon architecture.
+## Contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Architecture](#architecture)
+- [CLI reference](#cli-reference)
+- [TUI dashboard](#tui-dashboard)
+- [Workflows](#workflows)
+- [API reference](#api-reference)
+- [Configuration](#configuration)
+- [Database](#database)
+- [Testing](#testing)
+- [Docker](#docker)
+- [Development](#development)
+- [Security](#security)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
-- **8 Intelligent Agents**, Real system integration with psutil, subprocess, and API calls
-- **30 CLI Commands**, Complete control from the terminal
-- **24 REST API Endpoints**, Programmatic access with API key authentication
-- **Enterprise TUI**, Interactive Textual dashboard with real-time metrics
-- **Custom Workflows**, Load and execute YAML/JSON workflows at runtime
-- **Scheduled Tasks**, Cron and interval-based automation
-- **Plugin System**, Extensible architecture with manifest-based plugins
-- **Data Import/Export**, JSON and CSV support
-- **Docker Support**, Containerized deployment with docker-compose
+- **8 Intelligent Agents:** real system integration with psutil, subprocess, and API calls
+- **30 CLI Commands:** complete control from the terminal
+- **24 REST API Endpoints:** programmatic access with API key authentication
+- **Enterprise TUI:** interactive Textual dashboard with real-time metrics
+- **Custom Workflows:** load and execute YAML/JSON workflows at runtime
+- **Scheduled Tasks:** cron and interval-based automation
+- **Plugin System:** extensible architecture with manifest-based plugins
+- **Data Import/Export:** JSON and CSV support
+- **Docker Support:** containerized deployment with docker-compose
 
-## Quick Start
+## Quick start
 
 ### Installation
 
@@ -38,7 +54,7 @@ pip install -e ".[dev]"
 spectre init
 ```
 
-### First Run
+### First run
 
 ```bash
 # Check system health
@@ -82,9 +98,9 @@ spectre daemon start
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## CLI Reference
+## CLI reference
 
-### System Commands
+### System commands
 | Command | Description |
 |---------|-------------|
 | `spectre init` | Initialize Spectre configuration |
@@ -95,7 +111,7 @@ spectre daemon start
 | `spectre dashboard` | Interactive TUI dashboard |
 | `spectre version` | Version and system info |
 
-### Maintenance Commands
+### Maintenance commands
 | Command | Description |
 |---------|-------------|
 | `spectre update` | Check for system updates |
@@ -105,25 +121,25 @@ spectre daemon start
 | `spectre backup` | Backup configuration |
 | `spectre restore` | Restore configuration |
 
-### Security Commands
+### Security commands
 | Command | Description |
 |---------|-------------|
 | `spectre security` | Security auditing (`--audit`, `--fix`) |
 
-### Container Commands
+### Container commands
 | Command | Description |
 |---------|-------------|
 | `spectre services` | Systemd services |
 | `spectre containers` | Container management |
 | `spectre models` | AI models (Ollama) |
 
-### Workflow Commands
+### Workflow commands
 | Command | Description |
 |---------|-------------|
 | `spectre workflows` | Execute/list/load workflows |
 | `spectre schedule` | Manage scheduled tasks |
 
-### Management Commands
+### Management commands
 | Command | Description |
 |---------|-------------|
 | `spectre kernel` | Kernel lifecycle |
@@ -135,14 +151,14 @@ spectre daemon start
 | `spectre daemon` | Manage daemon |
 | `spectre logs` | View daemon logs |
 
-### Data Commands
+### Data commands
 | Command | Description |
 |---------|-------------|
 | `spectre export` | Export data (`--format json/csv`) |
 | `spectre import` | Import data from JSON |
 | `spectre report` | Generate reports |
 
-## TUI Dashboard
+## TUI dashboard
 
 The enterprise-grade Textual TUI dashboard provides real-time system monitoring:
 
@@ -159,7 +175,7 @@ spectre dashboard
 
 ## Workflows
 
-### Built-in Workflows
+### Built-in workflows
 | Workflow | Description |
 |----------|-------------|
 | `morning-startup` | Daily startup: health check, updates, AI status |
@@ -173,11 +189,10 @@ spectre dashboard
 | `backup` | Backup verification |
 | `restore` | Post-restore verification |
 
-### Custom Workflows
+### Custom workflows
 
 Create custom workflows in YAML or JSON:
 
-**YAML format:**
 ```yaml
 name: my-workflow
 description: Custom workflow
@@ -190,31 +205,25 @@ steps:
 on_complete: "custom.done"
 ```
 
-**Load and run:**
+Load and run:
+
 ```bash
 spectre workflows --load /path/to/workflows
 spectre workflows my-workflow
 ```
 
-## API Reference
+## API reference
 
 ### Bind address and port
 
-The API binds `127.0.0.1:8000` by default. Both halves are overridable, and on a
-workstation you usually need to:
+The API binds `127.0.0.1:8000` by default. Both are overridable:
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `SPECTRE_API_HOST` | `127.0.0.1` | Bind address. Loopback is the intended default. |
 | `SPECTRE_API_PORT` | `8000` | Bind/published port. |
 
-`8000` is one of the most contested ports on a Linux workstation, and that
-collision is not hypothetical: when something unrelated already holds it, the API
-is unreachable while the other service answers on the same port. A monitoring
-scraper pointed at the wrong port then reads that service's `404` as "the agent is
-down", which points debugging at the agent instead of at the port.
-
-Set the port explicitly rather than relying on the default:
+Port `8000` is commonly contested on workstations. Set the port explicitly:
 
 ```bash
 # systemd (see actions/spectre-api.service, it requires both variables)
@@ -227,38 +236,26 @@ systemctl --user enable --now spectre-api
 SPECTRE_API_PORT=8106 docker compose up -d
 ```
 
-When you move the port, tell whatever scrapes you. The monitoring suite's
-`prometheus/security-metrics-exporter.sh` reads `SPECTRE_AGENT_URL` and defaults
-to `http://127.0.0.1:8106`; the two must agree.
+When you move the port, update scrapers. The monitoring suite's `prometheus/security-metrics-exporter.sh` reads `SPECTRE_AGENT_URL` and defaults to `http://127.0.0.1:8106`; the two must agree.
 
 ### Authentication
 
-**`SPECTRE_API_KEY` is required.** The API refuses to serve when it is unset ,
-every endpoint, including `/api/health`, `/api/version`, `/api/system/status`
-and the dashboard, returns `503`. This is deliberate: the API can run workflows,
-write config and prune containers, so it must never fall back to open.
+**`SPECTRE_API_KEY` is required.** The API refuses to serve when it is unset. Every endpoint, including `/api/health`, `/api/version`, `/api/system/status` and the dashboard, returns `503`.
 
 ```bash
 export SPECTRE_API_KEY="$(openssl rand -hex 32)"
 curl -H "X-API-Key: $SPECTRE_API_KEY" http://localhost:8000/api/agents
 ```
 
-Keys are compared in constant time. `docker-compose.yml` requires the variable
-and fails fast if it is absent; the systemd user unit reads it from
-`~/.config/spectre/spectre.env` (mode `0600`).
+Keys are compared in constant time. `docker-compose.yml` requires the variable and fails fast if it is absent; the systemd user unit reads it from `~/.config/spectre/spectre.env` (mode `0600`).
 
 ### Custom workflow loading
 
-`POST /api/workflows/load` only accepts directories inside
-`~/.config/spectre/workflows`. Widen with `SPECTRE_WORKFLOW_ROOTS`
-(`:`-separated), a request for any other directory is rejected with `400`.
+`POST /api/workflows/load` only accepts directories inside `~/.config/spectre/workflows`. Widen with `SPECTRE_WORKFLOW_ROOTS` (`:`-separated); a request for any other directory is rejected with `400`.
 
-### `GET /api/security/summary`, monitoring contract
+### `GET /api/security/summary` monitoring contract
 
-This endpoint has an external consumer, so its shape is a contract rather than
-an implementation detail. `spectre-suite` polls it and
-republishes the response as Prometheus metrics; do not reshape it without
-updating that exporter.
+This endpoint has an external consumer, so its shape is a contract. `spectre-suite` polls it and republishes the response as Prometheus metrics; do not reshape it without updating that exporter.
 
 ```json
 {
@@ -273,21 +270,17 @@ updating that exporter.
 | Field | Type | Guarantee |
 |-------|------|-----------|
 | `unresolved_total` | int | Count of unresolved findings. May be `0`. |
-| `unresolved_by_severity` | object | Counts keyed by severity. **Keys are sparse**, absent means zero, so a consumer must not assume `critical`/`high`/`medium`/`low` are all present. |
+| `unresolved_by_severity` | object | Counts keyed by severity. Keys are sparse; absent means zero. |
 | `oldest_unresolved_timestamp` | string \| null | Aware UTC ISO-8601. `null` when nothing is unresolved. |
-| `last_scan_timestamp` | string \| null | Aware UTC ISO-8601, derived from the newest recorded security-agent run, **never** the moment of the request. |
+| `last_scan_timestamp` | string \| null | Aware UTC ISO-8601, derived from the newest recorded security-agent run, never the moment of the request. |
 | `has_ever_scanned` | bool | Distinguishes "scanned and found nothing" from "never scanned". |
 
-Two properties the consumer depends on and that must survive refactors:
+Contract properties:
 
-- **A stale database reports a stale scan.** `last_scan_timestamp` comes from
-  recorded data, so serving from an old database reports an old scan time
-  rather than claiming a scan just happened.
-- **Read-only and derived from records.** It runs no scans and mutates nothing,
-  so polling it every few minutes is safe.
+- **A stale database reports a stale scan.** `last_scan_timestamp` comes from recorded data.
+- **Read-only and derived from records.** It runs no scans and mutates nothing.
 
-It is authenticated like every other endpoint: `401` without a valid
-`X-API-Key`, `503` when `SPECTRE_API_KEY` is unset.
+It is authenticated like every other endpoint: `401` without a valid `X-API-Key`, `503` when `SPECTRE_API_KEY` is unset.
 
 ### Endpoints
 
@@ -311,12 +304,11 @@ It is authenticated like every other endpoint: `401` without a valid
 | `/api/events` | GET | System events |
 | `/api/schedule` | GET/POST | Schedule management |
 | `/api/schedule/{name}` | DELETE | Remove schedule |
-| `/api/security/summary` | GET | Current security exposure. [Contract above](#get-apisecuritysummary--monitoring-contract) |
+| `/api/security/summary` | GET | Current security exposure (contract above) |
 | `/api/reports` | GET | List reports |
 | `/api/reports/{report_id}` | GET | Get report |
 | `/api/config/{key}` | GET/PUT | Config management |
 | `/api/decisions` | GET | List decisions |
-
 
 ## Configuration
 
@@ -393,6 +385,13 @@ mypy .
 ruff format .
 ```
 
+## Security
+
+- The API requires `SPECTRE_API_KEY` and refuses to serve without it.
+- API keys are compared in constant time.
+- Custom workflow loading is restricted to allowed roots.
+- Review [LICENSE](LICENSE) and project security practices before exposing the API beyond localhost.
+
 ## Contributing
 
 1. Fork the repository
@@ -403,7 +402,7 @@ ruff format .
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 ## Acknowledgments
 
