@@ -136,8 +136,8 @@ class MonitoringAgent(BaseAgent):
             "disk_total_gb": round(disk.total / (1024**3), 2),
             "battery_percent": battery_pct,
             "temperature_c": temp_c,
-            "net_sent_mb": round(net.bytes_sent / (1024**2), 2),
-            "net_recv_mb": round(net.bytes_recv / (1024**2), 2),
+            "net_sent_mb": round(net.bytes_sent / (1024**2), 2) if net else 0.0,
+            "net_recv_mb": round(net.bytes_recv / (1024**2), 2) if net else 0.0,
         }
 
     def _collect_metrics(self) -> str:

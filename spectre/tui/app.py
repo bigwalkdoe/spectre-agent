@@ -235,15 +235,16 @@ class DashboardScreen(Screen):
             import psutil as _psutil
 
             net = _psutil.net_io_counters()
-            now = time.monotonic()
-            if self._last_net and self._last_net_time:
-                dt = now - self._last_net_time
-                if dt > 0:
-                    sent = (net.bytes_sent - self._last_net[0]) / dt / 1024
-                    recv = (net.bytes_recv - self._last_net[1]) / dt / 1024
-                    lines.append(f"[b]Network[/b] ↑ {sent:.0f} KB/s   ↓ {recv:.0f} KB/s")
-            self._last_net = (net.bytes_sent, net.bytes_recv)
-            self._last_net_time = now
+            if net is not None:
+                now = time.monotonic()
+                if self._last_net and self._last_net_time:
+                    dt = now - self._last_net_time
+                    if dt > 0:
+                        sent = (net.bytes_sent - self._last_net[0]) / dt / 1024
+                        recv = (net.bytes_recv - self._last_net[1]) / dt / 1024
+                        lines.append(f"[b]Network[/b] ↑ {sent:.0f} KB/s   ↓ {recv:.0f} KB/s")
+                self._last_net = (net.bytes_sent, net.bytes_recv)
+                self._last_net_time = now
 
             kernel = get_kernel()
             if kernel:
