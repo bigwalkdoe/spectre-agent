@@ -5,6 +5,8 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime
 
+import pytest
+
 from spectre.core.scheduler import (
     TaskScheduler,
     cron_matches,
@@ -63,6 +65,20 @@ def test_parse_cron_specific() -> None:
 def test_parse_cron_range() -> None:
     fields = parse_cron("0 9 * * 1-5")
     assert fields[4] == {1, 2, 3, 4, 5}
+
+
+def test_parse_cron_steps() -> None:
+    fields = parse_cron("*/15 3/8 1-10/2,31 * 1-5")
+    assert fields[0] == {0, 15, 30, 45}
+    assert fields[1] == {3, 11, 19}
+    assert fields[2] == {1, 3, 5, 7, 9, 31}
+
+
+@pytest.mark.parametrize("minute", ["*/0", "*/-1", "1-10/x", "1-60/2", "4-1", "60", "0,broken", "0,"])
+def test_invalid_cron_field_never_matches(minute: str) -> None:
+    expression = f"{minute} * * * *"
+    assert parse_cron(expression)[0] == set()
+    assert not cron_matches(expression, datetime(2025, 1, 15, tzinfo=UTC))
 
 
 # ── cron_matches ──────────────────────────────────────────────────────────────

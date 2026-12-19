@@ -46,24 +46,25 @@ def parse_interval(expr: str) -> int:
 
 
 def cron_field(field_str: str, lo: int, hi: int) -> set[int]:
-    """Parse a single cron field into a set of allowed values."""
+    """Parse a single cron field, returning an empty set for an invalid field."""
     values: set[int] = set()
     for part in field_str.split(","):
-        part = part.strip()
-        if part == "*":
-            values.update(range(lo, hi + 1))
-        elif "-" in part:
-            start, end = part.split("-", 1)
-            values.update(range(int(start), int(end) + 1))
-        elif "/" in part:
-            start, step = part.split("/", 1)
-            s = int(step)
-            if start == "*":
-                values.update(range(lo, hi + 1, s))
-            else:
-                values.update(range(int(start), hi + 1, s))
-        else:
-            values.add(int(part))
+        match = re.fullmatch(r"(?:\*|([0-9]+)(?:-([0-9]+))?)(?:/([0-9]+))?", part.strip())
+        if match is None:
+            return set()
+        first, last, stride = match.groups()
+        try:
+            step = 1 if stride is None else int(stride)
+            start = lo if first is None else int(first)
+            end = int(last) if last is not None else start
+        except ValueError:
+            return set()
+
+        if first is None or (last is None and stride is not None):
+            end = hi
+        if step <= 0 or not lo <= start <= end <= hi:
+            return set()
+        values.update(range(start, end + 1, step))
     return values
 
 
@@ -71,6 +72,7 @@ def parse_cron(expr: str) -> list[set[int]]:
     """Parse a 5-field cron expression into a list of value sets.
 
     Fields: minute(0-59), hour(0-23), day(1-31), month(1-12), weekday(0-6).
+    An invalid field has no allowed values, so the expression cannot match.
     """
     fields = expr.split()
     if len(fields) != 5:
