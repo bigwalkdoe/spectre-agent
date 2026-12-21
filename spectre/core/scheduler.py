@@ -46,24 +46,41 @@ def parse_interval(expr: str) -> int:
 
 
 def cron_field(field_str: str, lo: int, hi: int) -> set[int]:
-    """Parse a single cron field into a set of allowed values."""
+    """Parse a single cron field into a set of allowed values.
+
+    Supports ``*``, ``n``, ``a-b``, ``*/s``, ``a-b/s`` and ``n/s``.
+    Invalid tokens are ignored rather than raising.
+    """
     values: set[int] = set()
     for part in field_str.split(","):
         part = part.strip()
-        if part == "*":
-            values.update(range(lo, hi + 1))
-        elif "-" in part:
-            start, end = part.split("-", 1)
-            values.update(range(int(start), int(end) + 1))
-        elif "/" in part:
-            start, step = part.split("/", 1)
-            s = int(step)
-            if start == "*":
-                values.update(range(lo, hi + 1, s))
+        if not part:
+            continue
+        try:
+            step = 1
+            base = part
+            if "/" in part:
+                base, step_str = part.split("/", 1)
+                if not step_str or "/" in step_str:
+                    continue
+                step = int(step_str)
+                if step <= 0:
+                    continue
+
+            if base == "*":
+                start, end = lo, hi
+            elif "-" in base:
+                start_str, end_str = base.split("-", 1)
+                start, end = int(start_str), int(end_str)
             else:
-                values.update(range(int(start), hi + 1, s))
-        else:
-            values.add(int(part))
+                start = int(base)
+                end = hi if step != 1 and "/" in part else start
+
+            if start < lo or end > hi or start > end:
+                continue
+            values.update(v for v in range(start, end + 1, step) if lo <= v <= hi)
+        except (TypeError, ValueError):
+            continue
     return values
 
 
@@ -71,8 +88,12 @@ def parse_cron(expr: str) -> list[set[int]]:
     """Parse a 5-field cron expression into a list of value sets.
 
     Fields: minute(0-59), hour(0-23), day(1-31), month(1-12), weekday(0-6).
+    Malformed input yields empty sets so callers never raise on bad schedules.
     """
-    fields = expr.split()
+    try:
+        fields = expr.split()
+    except AttributeError:
+        return [set()] * 5
     if len(fields) != 5:
         return [set()] * 5
     bounds = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 6)]
@@ -85,10 +106,13 @@ def cron_matches(cron_expr: str, dt: datetime) -> bool:
     Cron's weekday field runs 0-6 with 0 = Sunday, while Python's
     ``datetime.weekday()`` runs Monday(0)-Sunday(6), so the value is remapped.
     """
-    fields = parse_cron(cron_expr)
-    cron_weekday = (dt.weekday() + 1) % 7  # Monday=0 -> Sunday=0
-    checks = [dt.minute, dt.hour, dt.day, dt.month, cron_weekday]
-    return all(v in s for v, s in zip(checks, fields, strict=False))
+    try:
+        fields = parse_cron(cron_expr)
+        cron_weekday = (dt.weekday() + 1) % 7  # Monday=0 -> Sunday=0
+        checks = [dt.minute, dt.hour, dt.day, dt.month, cron_weekday]
+        return all(bool(s) and v in s for v, s in zip(checks, fields, strict=False))
+    except Exception:
+        return False
 
 
 def is_due(schedule_expr: str, last_run: float | None = None) -> bool:

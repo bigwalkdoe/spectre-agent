@@ -65,6 +65,24 @@ def test_parse_cron_range() -> None:
     assert fields[4] == {1, 2, 3, 4, 5}
 
 
+def test_parse_cron_step() -> None:
+    fields = parse_cron("*/15 * * * *")
+    assert fields[0] == {0, 15, 30, 45}
+
+
+def test_parse_cron_range_with_step() -> None:
+    fields = parse_cron("1-10/2 * * * *")
+    assert fields[0] == {1, 3, 5, 7, 9}
+
+
+def test_cron_invalid_expressions_do_not_raise() -> None:
+    assert cron_matches("not a cron", datetime(2025, 1, 15, 6, 30, tzinfo=UTC)) is False
+    assert cron_matches("*/0 * * * *", datetime(2025, 1, 15, 6, 30, tzinfo=UTC)) is False
+    assert cron_matches("1-10/2/3 * * * *", datetime(2025, 1, 15, 6, 30, tzinfo=UTC)) is False
+    assert cron_matches("99 * * * *", datetime(2025, 1, 15, 6, 30, tzinfo=UTC)) is False
+    assert parse_cron("bad * * * *")[0] == set()
+
+
 # ── cron_matches ──────────────────────────────────────────────────────────────
 
 
