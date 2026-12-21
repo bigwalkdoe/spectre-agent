@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import event
-from sqlmodel import Field, Session, SQLModel, create_engine, desc, select
+from sqlalchemy import event, func
+from sqlmodel import Field, Session, SQLModel, col, create_engine, desc, select
 
 if TYPE_CHECKING:
     # Only the type is needed: an envelope is built by the dispatch layer and handed
@@ -585,16 +585,20 @@ def get_security_summary() -> dict[str, object]:
     than claiming a scan just happened. Timestamps are returned as aware UTC
     ISO-8601 strings for the same reason as `_as_utc`.
     """
-    unresolved = get_security_incidents(resolved=False, limit=1000)
-    by_severity: dict[str, int] = {}
-    oldest: datetime | None = None
-    for incident in unresolved:
-        by_severity[incident.severity] = by_severity.get(incident.severity, 0) + 1
-        if oldest is None or incident.timestamp < oldest:
-            oldest = incident.timestamp
-
-    last_scan: datetime | None = None
     with Session(engine) as session:
+        total = session.exec(
+            select(func.count()).select_from(SecurityIncident).where(col(SecurityIncident.resolved).is_(False))
+        ).one()
+        rows = session.exec(
+            select(SecurityIncident.severity, func.count())
+            .where(col(SecurityIncident.resolved).is_(False))
+            .group_by(SecurityIncident.severity)
+        ).all()
+        by_severity = {severity: count for severity, count in rows}
+        oldest = session.exec(
+            select(func.min(SecurityIncident.timestamp)).where(col(SecurityIncident.resolved).is_(False))
+        ).one()
+
         statement = (
             select(MaintenanceRecord)
             .where(MaintenanceRecord.agent == "security")
@@ -602,13 +606,12 @@ def get_security_summary() -> dict[str, object]:
             .limit(1)
         )
         record = session.exec(statement).first()
-        if record is not None:
-            last_scan = record.timestamp
+        last_scan = record.timestamp if record is not None else None
 
     oldest_utc = _as_utc(oldest)
     last_scan_utc = _as_utc(last_scan)
     return {
-        "unresolved_total": len(unresolved),
+        "unresolved_total": int(total or 0),
         "unresolved_by_severity": by_severity,
         "oldest_unresolved_timestamp": oldest_utc.isoformat() if oldest_utc else None,
         "last_scan_timestamp": last_scan_utc.isoformat() if last_scan_utc else None,

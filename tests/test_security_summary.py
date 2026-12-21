@@ -128,3 +128,34 @@ def test_newest_first_ordering() -> None:
     save_security_incident(SecurityIncident(severity="low", rule_id="FIRST", message="a"))
     save_security_incident(SecurityIncident(severity="low", rule_id="SECOND", message="b"))
     assert [i.rule_id for i in get_security_incidents(limit=10)] == ["SECOND", "FIRST"]
+
+
+def test_summary_counts_all_unresolved_beyond_limit() -> None:
+    """Exposure reporting must not be capped by the getter's default page size."""
+    _clear()
+    from sqlmodel import Session
+
+    from spectre.memory.db import engine
+
+    oldest = datetime.now(UTC) - timedelta(days=30)
+    with Session(engine) as session:
+        for i in range(1005):
+            session.add(
+                SecurityIncident(
+                    severity="critical" if i == 0 else "low",
+                    rule_id=f"R{i}",
+                    message="finding",
+                    resolved=False,
+                    timestamp=oldest if i == 0 else datetime.now(UTC),
+                )
+            )
+        # A resolved incident must not contribute to unresolved totals.
+        session.add(SecurityIncident(severity="high", rule_id="RESOLVED", message="done", resolved=True))
+        session.commit()
+
+    summary = get_security_summary()
+    assert summary["unresolved_total"] == 1005
+    assert summary["unresolved_by_severity"] == {"critical": 1, "low": 1004}
+    stamped = datetime.fromisoformat(str(summary["oldest_unresolved_timestamp"]))
+    assert stamped.tzinfo is not None
+    assert abs((stamped - oldest).total_seconds()) < 1
