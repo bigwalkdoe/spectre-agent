@@ -12,8 +12,10 @@ Modes:
   dry-run            Print the commands that *would* run, without executing.
 
 Safety model:
-  * Every command is parsed and checked against a deny-list of dangerous
-    tokens and an allow-list of permitted command prefixes.
+  * Every command is parsed into an argv vector and checked against a
+    deny-list of dangerous tokens and an allow-list of exact command forms.
+    Shell metacharacters are rejected outright and commands are never run
+    through a shell.
   * Only root-cause "safe" automations (restart a known service, rotate a log,
     clear tmp, run a health check) are eligible for automatic apply.
   * Anything not explicitly allowed is dropped and flagged for human review.
@@ -23,6 +25,7 @@ import os
 import sys
 import json
 import logging
+import shlex
 import shutil
 import subprocess
 import argparse
@@ -95,21 +98,55 @@ DENY_TOKENS = (
     "curl", "wget",  # piping remote content into a shell is forbidden
 )
 
-# Allow-list: (prefix, validator) — command must start with one of these.
-ALLOW_PREFIXES = (
-    "systemctl restart ",
-    "systemctl reload ",
-    "docker restart ",
-    "docker start ",
-    "journalctl ",
-    "logrotate ",
-    "systemd-run ",
-    "find /tmp ",
-    "find /var/tmp ",
-    "truncate -s 0 ",
-    "sync",
-    "echo ",
-)
+# Shell metacharacters that must never appear in an auto-applied command.
+SHELL_METACHARACTERS = (";", "|", "&", "<", ">", "`", "$", "\n", "\r")
+
+# Allow-list grammar: permitted subcommands per program. The target argument
+# for these programs must also be one of ALLOWED_SERVICES.
+ALLOWED_SUBCOMMANDS = {
+    "systemctl": {"restart", "reload"},
+    "docker": {"restart", "start"},
+}
+
+# find actions that execute arbitrary programs are never allowed.
+FIND_DENIED_ACTIONS = {"-exec", "-execdir", "-ok", "-okdir"}
+
+
+def parse_command(command):
+    """Split a command into an argv vector, or None if it contains shell syntax."""
+    if any(ch in command for ch in SHELL_METACHARACTERS):
+        return None
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return None
+    return argv or None
+
+
+def argv_is_allowed(argv):
+    """Return True only for an exact allow-listed program/argument form."""
+    program, args = argv[0], argv[1:]
+    if program in ALLOWED_SUBCOMMANDS:
+        return (
+            len(args) == 2
+            and args[0] in ALLOWED_SUBCOMMANDS[program]
+            and args[1] in ALLOWED_SERVICES
+        )
+    if program == "journalctl":
+        return bool(args)
+    if program == "logrotate":
+        return bool(args)
+    if program == "find":
+        if len(args) < 2 or args[0] not in ("/tmp", "/var/tmp"):
+            return False
+        return not any(arg in FIND_DENIED_ACTIONS for arg in args)
+    if program == "truncate":
+        return len(args) == 3 and args[0] == "-s" and args[1] == "0"
+    if program == "sync":
+        return not args
+    if program == "echo":
+        return True
+    return False
 
 
 def load_anomaly_report(path):
@@ -181,15 +218,8 @@ def command_is_denied(command):
 def command_is_allowed(command):
     if not command.strip():
         return False
-    if "|" in command and ("curl" in command.lower() or "wget" in command.lower()):
-        return False
-    for prefix in ALLOW_PREFIXES:
-        if command.startswith(prefix):
-            if prefix in ("systemctl restart ", "systemctl reload ", "docker restart ", "docker start "):
-                target = command.split(None, 2)[-1].strip()
-                return target in ALLOWED_SERVICES
-            return True
-    return False
+    argv = parse_command(command)
+    return argv is not None and argv_is_allowed(argv)
 
 
 def validate_plan(plan):
@@ -218,8 +248,16 @@ def validate_plan(plan):
 
 
 def run_command(command):
+    argv = parse_command(command)
+    if argv is None or not argv_is_allowed(argv):
+        logger.warning(f"Refusing to execute non-allow-listed command: {command}")
+        return {
+            "returncode": -1,
+            "stdout": "",
+            "stderr": "refused: command is not allow-listed",
+        }
     logger.info(f"Applying safe remediation: {command}")
-    result = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=120)
+    result = subprocess.run(argv, shell=False, capture_output=True, text=True, timeout=120)
     return {
         "returncode": result.returncode,
         "stdout": result.stdout[:2000],
