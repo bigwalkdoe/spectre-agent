@@ -31,7 +31,16 @@ _BODY = "#!/bin/bash\nexit 0\n"
 
 # Passed per-invocation rather than left to the host's git config, so the
 # repository built below can commit on any machine.
-_IDENTITY = ("-c", "user.name=Spectre Test", "-c", "user.email=test@example.invalid")
+_IDENTITY = (
+    "-c",
+    "user.name=Spectre Test",
+    "-c",
+    "user.email=test@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+    "-c",
+    "tag.gpgsign=false",
+)
 
 
 def _write_action(path: Path) -> None:
@@ -45,11 +54,13 @@ def _write_action(path: Path) -> None:
 def _git(root: Path, *args: str) -> str:
     """Run git in `root` and return its stdout.
 
-    `GIT_CONFIG_GLOBAL`/`GIT_CONFIG_SYSTEM` are pointed at /dev/null so the host's
-    git config cannot decide the branch name, the identity or a signing key: the
-    repository under test is built the same way on every machine.
+    All host Git config injection is neutralized (including ``GIT_CONFIG_*``
+    env vars) so the temporary repository behaves the same on machines that
+    enforce signing or other global config.
     """
-    env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG")}
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_CONFIG_SYSTEM"] = "/dev/null"
     done = subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True, env=env)
     return done.stdout.strip()
 
