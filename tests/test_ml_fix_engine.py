@@ -83,9 +83,7 @@ def test_validate_plan_marks_injection_for_review(engine: ModuleType) -> None:
     assert steps[1]["auto_applicable"] is True
 
 
-def test_run_command_executes_argv_without_shell(
-    engine: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_run_command_executes_argv_without_shell(engine: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: dict[str, object] = {}
 
     def fake_run(cmd, *args, **kwargs):
@@ -102,9 +100,7 @@ def test_run_command_executes_argv_without_shell(
     assert outcome["returncode"] == 0
 
 
-def test_run_command_refuses_disallowed_command(
-    engine: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_run_command_refuses_disallowed_command(engine: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_run(*args, **kwargs):  # pragma: no cover - must never run
         raise AssertionError("disallowed command was executed")
 
