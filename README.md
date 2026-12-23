@@ -10,33 +10,33 @@ Autonomous AI engineering operating system for Fedora Linux. Spectre monitors, m
 
 ## Contents
 
-- [Features](#features)
-- [Quick start](#quick-start)
-- [Architecture](#architecture)
-- [CLI reference](#cli-reference)
-- [TUI dashboard](#tui-dashboard)
-- [Workflows](#workflows)
-- [API reference](#api-reference)
-- [Configuration](#configuration)
-- [Database](#database)
-- [Testing](#testing)
-- [Docker](#docker)
-- [Development](#development)
-- [Security](#security)
-- [Contributing](#contributing)
-- [License](#license)
+• [Features](#features)
+• [Quick start](#quick-start)
+• [Architecture](#architecture)
+• [CLI reference](#cli-reference)
+• [TUI dashboard](#tui-dashboard)
+• [Workflows](#workflows)
+• [API reference](#api-reference)
+• [Configuration](#configuration)
+• [Database](#database)
+• [Testing](#testing)
+• [Docker](#docker)
+• [Development](#development)
+• [Security](#security)
+• [Contributing](#contributing)
+• [License](#license)
 
 ## Features
 
-- **8 Intelligent Agents:** real system integration with psutil, subprocess, and API calls
-- **30 CLI Commands:** complete control from the terminal
-- **24 REST API Endpoints:** programmatic access with API key authentication
-- **Enterprise TUI:** interactive Textual dashboard with real-time metrics
-- **Custom Workflows:** load and execute YAML/JSON workflows at runtime
-- **Scheduled Tasks:** cron and interval-based automation
-- **Plugin System:** extensible architecture with manifest-based plugins
-- **Data Import/Export:** JSON and CSV support
-- **Docker Support:** containerized deployment with docker-compose
+• **8 Intelligent Agents:** real system integration with psutil, subprocess, and API calls
+• **30 CLI Commands:** complete control from the terminal
+• **24 REST API Endpoints:** programmatic access with API key authentication
+• **Enterprise TUI:** interactive Textual dashboard with real-time metrics
+• **Custom Workflows:** load and execute YAML/JSON workflows at runtime
+• **Scheduled Tasks:** cron and interval-based automation
+• **Plugin System:** extensible architecture with manifest-based plugins
+• **Data Import/Export:** JSON and CSV support
+• **Docker Support:** containerized deployment with docker-compose
 
 ## Quick start
 
@@ -167,11 +167,11 @@ spectre dashboard
 ```
 
 **Features:**
-- **7 Tabs**: Dashboard, Agents, Workflows, Security, Logs, Reports, Settings
-- **Real-time Metrics**: CPU, Memory, Disk, Network with sparklines (2s refresh)
-- **Keyboard Shortcuts**: `1-7` tabs, `q` quit, `r` refresh, `d` dark mode
-- **Dark/Light Mode**: Toggle with `d`
-- **Interactive**: Navigate with keyboard, view detailed metrics
+• **7 Tabs**: Dashboard, Agents, Workflows, Security, Logs, Reports, Settings
+• **Real-time Metrics**: CPU, Memory, Disk, Network with sparklines (2s refresh)
+• **Keyboard Shortcuts**: `1-7` tabs, `q` quit, `r` refresh, `d` dark mode
+• **Dark/Light Mode**: Toggle with `d`
+• **Interactive**: Navigate with keyboard, view detailed metrics
 
 ## Workflows
 
@@ -277,8 +277,8 @@ This endpoint has an external consumer, so its shape is a contract. `spectre-sui
 
 Contract properties:
 
-- **A stale database reports a stale scan.** `last_scan_timestamp` comes from recorded data.
-- **Read-only and derived from records.** It runs no scans and mutates nothing.
+• **A stale database reports a stale scan.** `last_scan_timestamp` comes from recorded data.
+• **Read-only and derived from records.** It runs no scans and mutates nothing.
 
 It is authenticated like every other endpoint: `401` without a valid `X-API-Key`, `503` when `SPECTRE_API_KEY` is unset.
 
@@ -387,10 +387,10 @@ ruff format .
 
 ## Security
 
-- The API requires `SPECTRE_API_KEY` and refuses to serve without it.
-- API keys are compared in constant time.
-- Custom workflow loading is restricted to allowed roots.
-- Review [LICENSE](LICENSE) and project security practices before exposing the API beyond localhost.
+• The API requires `SPECTRE_API_KEY` and refuses to serve without it.
+• API keys are compared in constant time.
+• Custom workflow loading is restricted to allowed roots.
+• Review [LICENSE](LICENSE) and project security practices before exposing the API beyond localhost.
 
 ## Contributing
 
@@ -406,6 +406,6 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## Acknowledgments
 
-- Built with [Typer](https://typer.tiangolo.com/), [Rich](https://rich.readthedocs.io/), [FastAPI](https://fastapi.tiangolo.com/)
-- System monitoring via [psutil](https://github.com/giampaolo/psutil)
-- Database via [SQLModel](https://sqlmodel.tiangolo.com/)
+• Built with [Typer](https://typer.tiangolo.com/), [Rich](https://rich.readthedocs.io/), [FastAPI](https://fastapi.tiangolo.com/)
+• System monitoring via [psutil](https://github.com/giampaolo/psutil)
+• Database via [SQLModel](https://sqlmodel.tiangolo.com/)
