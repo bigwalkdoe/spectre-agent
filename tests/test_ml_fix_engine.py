@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -19,7 +20,7 @@ ENGINE_PATH = ENGINE_DIR / "ml_fix_engine.py"
 
 
 @pytest.fixture(scope="module")
-def engine(tmp_path_factory) -> ModuleType:
+def engine(tmp_path_factory: pytest.TempPathFactory) -> ModuleType:
     mp = pytest.MonkeyPatch()
     mp.setenv("ML_LOG_DIR", str(tmp_path_factory.mktemp("ml-logs")))
     mp.setenv("AUDIT_LOG_DIR", str(tmp_path_factory.mktemp("audit-logs")))
@@ -84,9 +85,9 @@ def test_validate_plan_marks_injection_for_review(engine: ModuleType) -> None:
 
 
 def test_run_command_executes_argv_without_shell(engine: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: dict[str, object] = {}
+    calls: dict[str, Any] = {}
 
-    def fake_run(cmd, *args, **kwargs):
+    def fake_run(cmd: list[str] | str, *args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
         calls["cmd"] = cmd
         calls["kwargs"] = kwargs
         return subprocess.CompletedProcess(cmd, 0, "ok", "")
@@ -96,12 +97,14 @@ def test_run_command_executes_argv_without_shell(engine: ModuleType, monkeypatch
     outcome = engine.run_command("echo hello")
 
     assert calls["cmd"] == ["echo", "hello"]
-    assert calls["kwargs"].get("shell", False) is False
+    kwargs = calls["kwargs"]
+    assert isinstance(kwargs, dict)
+    assert kwargs.get("shell", False) is False
     assert outcome["returncode"] == 0
 
 
 def test_run_command_refuses_disallowed_command(engine: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_run(*args, **kwargs):  # pragma: no cover - must never run
+    def fake_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:  # pragma: no cover - must never run
         raise AssertionError("disallowed command was executed")
 
     monkeypatch.setattr(engine.subprocess, "run", fake_run)
